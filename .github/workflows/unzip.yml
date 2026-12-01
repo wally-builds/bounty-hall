@@ -1,0 +1,31 @@
+name: Unzip bounty-hall
+
+on:
+  workflow_dispatch:
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip archive
+        run: |
+          before=$(ls -A | sort)
+          unzip -o bounty-hall.zip -d .
+          rm bounty-hall.zip
+          after=$(ls -A | sort)
+          new=$(comm -13 <(echo "$before") <(echo "$after"))
+          if [ "$(echo "$new" | wc -l)" -eq 1 ] && [ -d "$new" ]; then
+            shopt -s dotglob
+            mv "$new"/* .
+            rmdir "$new"
+          fi
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Unzip bounty-hall.zip"
+          git push
